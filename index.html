@@ -68,6 +68,14 @@ nav a.mob{display:none}
 .pc.got{box-shadow:0 4px 0 var(--ok)}
 .stars{font-size:2.6rem;letter-spacing:.1em}
 #pres:empty{display:none}
+.qctx{font-size:1.05rem;font-weight:600;color:var(--muted);max-width:40ch;line-height:1.5}
+.qctx b{color:var(--ink)}
+.qctx .cn{display:block;font-size:.85rem;margin-top:2px}
+.zht{border:2px solid var(--primary-t);background:var(--sheet);color:var(--primary-d);font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.zht b{background:var(--ok);color:#fff;border-radius:999px;padding:0 7px;font-size:.72rem}
+.zht.off b{background:var(--muted)}
+body.nozh.prac #app .cn,body.nozh.prac #app .zh{display:none!important}
+@media (max-width:680px){.zht{margin-left:auto}}
 .iy.four{gap:10px}
 .iy.four button{width:76px;height:86px}
 .iy.four button[data-a="í"]{background:#E3F2FF;color:#1C5FA8;box-shadow:0 5px 0 #A9D2F7}
@@ -305,6 +313,7 @@ img.pic{display:block;object-fit:cover;max-width:100%;background:#fff}
   <div class="rainbow"><i class="L-B"></i><i class="L-L"></i><i class="L-M"></i><i class="L-P"></i><i class="L-S"></i><i class="L-V"></i><i class="L-Z"></i></div>
   <div class="wrap bar">
   <a class="brand" href="#">Vyjmenovaná slova <small>指定词</small></a>
+  <button class="zht" id="zht" type="button" hidden aria-pressed="true" title="Zobrazit / skrýt čínský překlad">中文 <b id="zhs">ON</b></button>
   <nav id="nav">
     <a href="#" data-v="home" class="mob"><i>🏠</i>Domů</a>
     <a href="#vyklad" data-v="vyklad"><i>📖</i>Výklad <span class="zh">讲解</span></a>
@@ -507,7 +516,7 @@ function fillQs(n){const y=FILL.filter(q=>q.ans==='y'&&inSel(q)),i=FILL.filter(q
   const ni=Math.min(i.length,Math.round(n*.3));return shuffle(pick(y,n-ni).concat(pick(i,ni)))}
 function spellQ(f){return{id:'s:'+f.t,kind:'choice',L:f.L,prompt:'Která podoba je správně? · 哪个拼写正确？',
   e:f.e,pk:f.how==='main'?keyOf(f.t):f.how==='iword'?IKEY(f.t):null,head:f.zh,opts:[f.t,swapAt(f.t,f.k)],a:0,why:whyFill(f)}}
-function whyFill(f){return f.ans==='i'?`„${f.t}“${f.zh?' ('+f.zh+')':''} není vyjmenované → píšeme i.`
+function whyFill(f){return f.ans==='i'?(f.how==='ctx'?`„${f.t}“ není vyjmenované ani příbuzné → píšeme i.`:`„${f.t}“${f.zh?' ('+f.zh+')':''} není vyjmenované → píšeme i.`)
   :f.how==='main'?`„${f.t}“ je vyjmenované slovo (řada ${f.L}).`
   :f.how==='rel'?`Příbuzné k „${f.src}“ → y. · ${f.zh}`:f.how==='text'?`„${f.t}“ – vyjmenované nebo příbuzné slovo (řada ${f.L}) → y.`:`Vlastní jméno / slovo z řady ${f.L} → y. · ${f.zh}`}
 function meanQ(){const pool=WORDS.filter(w=>sel.has(w.L)&&!w.w.includes('/'));const w=pick(pool,1)[0];
@@ -517,8 +526,8 @@ function meanQ(){const pool=WORDS.filter(w=>sel.has(w.L)&&!w.w.includes('/'));co
 function findQ(){const pool=WORDS.filter(w=>sel.has(w.L)&&!w.w.includes('/'));const w=pick(pool,1)[0];
   return{id:'n:'+w.w,kind:'choice',L:w.L,prompt:'Které slovo je vyjmenované? · 哪个是指定词？',opts:[w.w].concat(pick(IWORDS,3).map(x=>x[0])),a:0,
   why:`„${w.w}“ patří do řady ${w.L} (${w.zh}).`}}
-function choiceQs(n){const out=[];const tr=TRAPQ.filter(inSel);
-  out.push(...pick(tr,Math.min(tr.length,Math.round(n*.35))));
+function choiceQs(n){const out=[];const tr=TRAPQ.filter(inSel),vq=VETYQ.filter(inSel),nS=Math.round(n*.4),nT=Math.min(tr.length,Math.ceil(nS/2));
+  out.push(...pick(tr,nT),...pick(vq,Math.min(vq.length,nS-nT)));
   for(let i=0,m=Math.round(n*.2);i<m;i++)out.push(meanQ());
   for(let i=0,m=Math.round(n*.15);i<m;i++)out.push(findQ());
   out.push(...fillQs(n-out.length).map(spellQ));
@@ -531,7 +540,7 @@ let runner=null,flash=null,curL='B';
 let curView=null;
 function go(v){v=v||'home';try{history.replaceState(null,'',v==='home'?location.pathname+location.search:'#'+v)}catch(e){}route(v)}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();if(a.dataset.l)curL=a.dataset.l;if(a.id==='pr')sel=new Set([curL]);go(a.getAttribute('href').slice(1))},true);
-function route(view){runner=null;flash=null;stopTimed();const v=(typeof view==='string'&&view)||location.hash.slice(1)||'home';curView=v;
+function route(view){runner=null;flash=null;stopTimed();const v=(typeof view==='string'&&view)||location.hash.slice(1)||'home';curView=v;const isP=PRACTICE.includes(v)||v==='chyby';$('#zht').hidden=!isP;document.body.classList.toggle('prac',isP);
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(a.dataset.v==='cviceni'&&PRACTICE.includes(v))));
   ({vyklad:viewLesson,karticky:viewCards,doplnovani:()=>viewSetup('fill'),vyber:()=>viewSetup('choice'),doplnovacka:viewTexts,nacas:viewTimed,diktat:viewDictation,chyby:viewMist,cviceni:viewHub,hledani:viewHC,pexeso:viewPexeso}[v]||viewHome)();
   window.scrollTo(0,0)}
@@ -662,21 +671,22 @@ function drawQ(){const r=runner,q=r.qs[r.i];r.answered=false;
   let h=`<span class="qtag">${q.L}</span>`;
   if(q.kind==='fill'){
     const hard=r.lvl==='hard';
-    h+=`<div class="qprompt">${hard?'Doplň i, í, y nebo ý · 填 i / í / y / ý':'Doplň i nebo y · 填 i 或 y'}</div>
-      ${q.zh?`<div class="qmean">${q.how==='main'?`<span class="e">${art(keyOf(q.t),q.e)}</span>`:q.how==='iword'&&IMG[IKEY(q.t)]?`<span class="e">${art(IKEY(q.t),'')}</span>`:q.e?`<span class="e">${q.e}</span>`:''}<span>${esc(q.zh)}</span></div>`:''}
+    h+=`<div class="qprompt">${hard?'Doplň i, í, y nebo ý · 填 i / í / y / ý':'íý'.includes(q.t[q.k].toLowerCase())?'Doplň í nebo ý · 填 í 或 ý':'Doplň i nebo y · 填 i 或 y'}</div>
+      ${q.zh?`<div class="qmean">${q.how==='main'?`<span class="e">${art(keyOf(q.t),q.e)}</span>`:q.how==='iword'&&IMG[IKEY(q.t)]?`<span class="e">${art(IKEY(q.t),'')}</span>`:q.e?`<span class="e">${q.e}</span>`:''}<span class="cn">${esc(q.zh)}</span></div>`:''}
+      ${q.ctx?`<div class="qctx">${esc(q.ctx).replace('\u0001',`<b>${esc(q.t.slice(0,q.k))}_${esc(q.t.slice(q.k+1))}</b>`)}<span class="cn">${esc(q.ctxzh||'')}</span></div>`:''}
       <div class="qword">${esc(q.t.slice(0,q.k))}<span class="gap" id="gp">${esc(q.t[q.k])}</span>${esc(q.t.slice(q.k+1))}</div>
       ${hard?`<div class="iy four">${['i','í','y','ý'].map((c,n)=>`<button data-a="${c}">${c}<small>${n+1}</small></button>`).join('')}</div>`
-        :`<div class="iy"><button data-a="i">i<small>í · I</small></button><button data-a="y">y<small>ý · Y</small></button></div>`}`;
+        :(lg=>`<div class="iy"><button data-a="i">${lg?'í':'i'}<small>I</small></button><button data-a="y">${lg?'ý':'y'}<small>Y</small></button></div>`)('íý'.includes(q.t[q.k].toLowerCase()))}`;
   }else{
     r.order=shuffle(q.opts.map((o,i)=>i));
     h+=`<div class="qprompt">${esc(q.prompt)}</div>
       ${q.sent?`<div class="qsent">${q.e||q.pk?`<span class="e">${art(q.pk,q.e)}</span>`:''}${esc(q.sent).replace('___','<span class="blank" id="bl"></span>')}</div>`
-        :q.head?`<div class="qmean">${q.e||q.pk?`<span class="e">${art(q.pk,q.e)}</span>`:''}<span>${esc(q.head)}</span></div>`:''}
+        :q.head?`<div class="qmean">${q.e||q.pk?`<span class="e">${art(q.pk,q.e)}</span>`:''}<span class="cn">${esc(q.head)}</span></div>`:''}
       <div class="opts">${r.order.map((oi,n)=>`<button class="opt" data-o="${oi}"><kbd>${n+1}</kbd>${esc(q.opts[oi])}</button>`).join('')}</div>`;
   }
   const hint=hintOf(q);
-  qb.innerHTML=h+(hint?`<button class="hintb" id="hb">💡 Nápověda · 提示</button><div class="hint" id="hx" hidden></div>`:'')+`<div class="fb" id="fb"></div><button class="btn" id="nx" hidden>Další · 下一题 →</button>`;
-  if(hint)$('#hb').onclick=()=>{const x=$('#hx');x.textContent=hint;x.hidden=false;$('#hb').hidden=true;r.hints=(r.hints||0)+1};
+  qb.innerHTML=h+(hint?`<button class="hintb${q.hint?' cn':''}" id="hb">💡 Nápověda · 提示</button><div class="hint" id="hx" hidden></div>`:'')+`<div class="fb" id="fb"></div><button class="btn" id="nx" hidden>Další · 下一题 →</button>`;
+  if(hint)$('#hb').onclick=()=>{const x=$('#hx');x.innerHTML=zhWrap(esc(hint));x.hidden=false;$('#hb').hidden=true;r.hints=(r.hints||0)+1};
   $$('#qb [data-a]').forEach(b=>b.onclick=()=>answer(b.dataset.a));
   $$('#qb [data-o]').forEach(b=>b.onclick=()=>answer(+b.dataset.o));
   $('#nx').onclick=next;
@@ -687,7 +697,7 @@ function answer(v){const r=runner;if(!r||r.answered)return;r.answered=true;const
     why=whyFill(q);
   }else{ok=v===q.a;$$('#qb [data-o]').forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===q.a)b.classList.add('ok');else if(o===v)b.classList.add('bad')});
     why=q.why;const bl=$('#bl');if(bl)bl.outerHTML=`<b style="color:var(--ok)">${hlAny(q.opts[q.a])}</b>`}
-  $('#fb').innerHTML=`${ok?'<span class="y">Správně! 正确 ✓</span>':'<span class="n">Chyba · 错了 ✗</span>'}<span class="why">${esc(why)}</span>`;
+  $('#fb').innerHTML=`${ok?'<span class="y">Správně! 正确 ✓</span>':'<span class="n">Chyba · 错了 ✗</span>'}<span class="why">${zhWrap(esc(why))}</span>`;
   if(ok)r.ok++;else r.wrong.push(q);
   recordQ(q,ok);
   $('#sc').textContent=`${r.ok} / ${r.i+1}`;
@@ -754,7 +764,7 @@ function openText(i){const T=TEXTS[i],P=parseT(T),hard=tLvl==='hard';tx={T,i,...
   P.tk.forEach(t=>{adv();if(t.g){sents[si]+=`<button class="gp" data-g="${gi++}" aria-label="Doplň i nebo y">…</button>`;pos++;return}
     let x=t.s;while(x.length){adv();const take=Math.min(x.length,Math.max(1,(si<ends.length-1?ends[si]:Infinity)-pos));sents[si]+=esc(x.slice(0,take));pos+=take;x=x.slice(take)}});
   const glue=h=>h.replace(/(\p{L}*)(<button class="gp"[^>]*>…<\/button>)(\p{L}*)/gu,'<span class="wd">$1$2$3</span>');
-  const body=sents.map((h,j)=>`<span class="sn">${glue(h)}<span class="szh">${esc((T.zh||[])[j]||'')}</span></span>`).join('');
+  const body=sents.map((h,j)=>`<span class="sn">${glue(h)}<span class="szh cn">${esc((T.zh||[])[j]||'')}</span></span>`).join('');
   const opts=hard?['i','í','y','ý']:['i','y'];
   $('#app').innerHTML=`<div class="stack" id="tv"><div class="qhead"><h2><span class="qtag ${cls(T.L)}">${tagOf(T.L)}</span> ${esc(T.title)}</h2><span class="score" id="tf">0 / ${P.gaps.length}</span><span class="note">${hard?'Těžká · i í y ý':'Lehká · i / y'}</span><button class="btn ghost sm" id="back">← Texty</button></div>
     <div class="sheet ttext ${cls(T.L)}" id="tt">${body}<div class="chooser" id="cho" hidden>${opts.map(c=>`<button data-v="${c}">${c}</button>`).join('')}<button data-v="" class="clr" aria-label="Smazat">⌫</button></div></div>
@@ -794,6 +804,8 @@ function checkText(){const left=tx.gaps.filter((g,j)=>!tx.vals[j]).length;if(lef
 
 /* ================= na čas ================= */
 let ch=null,chDur=60;
+function mixPool(){const y=shuffle(FILL.filter(q=>inSel(q)&&q.ans==='y')),i=shuffle(FILL.filter(q=>inSel(q)&&q.ans==='i')),o=[];
+  while(y.length||i.length)o.push((i.length&&(Math.random()<.35||!y.length))?i.pop():y.pop());return o}
 function stopTimed(){if(ch){clearInterval(ch.tm);ch=null}}
 function viewTimed(){
   $('#app').innerHTML=`<div class="stack"><h2>Na čas <span class="zh">计时挑战</span></h2><div class="sheet setup">${pickerHTML()}
@@ -804,11 +816,11 @@ function viewTimed(){
   bindPicker();$$('#fd .ltab').forEach(b=>b.onclick=()=>{chDur=+b.dataset.d;$$('#fd .ltab').forEach(x=>x.classList.toggle('on',x===b));showBest()});showBest();
   $('#go').onclick=startTimed}
 function startTimed(){stopTimed();
-  ch={pool:shuffle(FILL.filter(inSel)),i:0,ok:0,bad:0,pts:0,streak:0,wrong:[],dur:chDur,end:Date.now()+chDur*1000,lock:false,done:false};
+  ch={pool:mixPool(),i:0,ok:0,bad:0,pts:0,streak:0,wrong:[],dur:chDur,end:Date.now()+chDur*1000,lock:false,done:false};
   $('#app').innerHTML=`<div class="stack"><div class="qhead"><h2>Na čas ⏱</h2><span class="timer" id="tm">${chDur}</span><span class="score" id="pts">0 bodů</span><span class="streak" id="stk"></span><button class="btn ghost sm" id="quit">Ukončit</button></div><div class="sheet qbox" id="qb"></div></div>`;
   $('#quit').onclick=endTimed;ch.tm=setInterval(tick,200);drawTimed()}
 function tick(){if(!ch||ch.done)return;const s=Math.max(0,Math.ceil((ch.end-Date.now())/1000)),t=$('#tm');if(t){t.textContent=s;t.classList.toggle('low',s<=10)}if(s<=0)endTimed()}
-function drawTimed(){if(ch.i>=ch.pool.length)ch.pool=ch.pool.concat(shuffle(FILL.filter(inSel)));const q=ch.pool[ch.i];ch.lock=false;
+function drawTimed(){if(ch.i>=ch.pool.length)ch.pool=ch.pool.concat(mixPool());const q=ch.pool[ch.i];ch.lock=false;
   const qb=$('#qb');qb.className='sheet qbox '+cls(q.L);
   qb.innerHTML=`<span class="qtag">${q.L}</span><div class="qword">${esc(q.t.slice(0,q.k))}<span class="gap" id="gp">${esc(q.t[q.k])}</span>${esc(q.t.slice(q.k+1))}</div><div class="iy"><button data-a="i">i<small>I</small></button><button data-a="y">y<small>Y</small></button></div>`;
   $$('#qb [data-a]').forEach(b=>b.onclick=()=>chAnswer(b.dataset.a))}
@@ -833,7 +845,8 @@ function endTimed(){if(!ch||ch.done)return;const c=ch;c.done=true;clearInterval(
 /* ================= diktát (pro učitele) ================= */
 let dkType='v',dkN=10,dk=[],dkShow=false;
 function sentPool(){const u=new Map();WORDS.forEach(w=>{if(sel.has(w.L))u.set(w.ex,{L:w.L,s:w.ex,zh:w.exzh})});
-  LETTERS.forEach(L=>{if(sel.has(L))G[L].traps.forEach(p=>p.forEach(x=>u.set(x[2],{L,s:x[2],zh:x[3]})))});return[...u.values()]}
+  LETTERS.forEach(L=>{if(sel.has(L))G[L].traps.forEach(p=>p.forEach(x=>u.set(x[2],{L,s:x[2],zh:x[3]})))});
+  VP.forEach(vp=>{const b=vp.br.find(b=>sel.has(b.L));if(b)u.set(vp.plain,{L:b.L,s:vp.plain,zh:vp.zh})});return[...u.values()]}
 const hlAll=t=>esc(t).replace(/([bflmpsvzBFLMPSVZ])([iíyýIÍYÝ])/g,(m,a,b)=>a+`<mark${'iíIÍ'.includes(b)?' class="i"':''}>${b}</mark>`);
 const plainT=T=>T.t.replace(/\{([iíyý])\}/g,'$1');
 function viewDictation(){
@@ -856,7 +869,7 @@ function viewDictation(){
     try{navigator.clipboard.writeText(t).then(ok,manual)}catch(e){manual()}};
   paint();gen()}
 function drawDk(){const o=$('#dout');if(!o)return;const f=t=>dkShow?hlAll(t):esc(t);
-  o.innerHTML=dkType==='v'?`<div class="sheet dsheet"><ol class="dlist">${dk.map(x=>`<li><span class="dl ${cls(x.L)}">${x.L}</span><div>${f(x.s)}<small>${esc(x.zh)}</small></div></li>`).join('')}</ol></div>`
+  o.innerHTML=dkType==='v'?`<div class="sheet dsheet"><ol class="dlist">${dk.map(x=>`<li><span class="dl ${cls(x.L)}">${x.L}</span><div>${f(x.s)}<small class="cn">${esc(x.zh)}</small></div></li>`).join('')}</ol></div>`
     :dk.map(T=>`<div class="sheet dsheet ${cls(T.L)}"><h3><span class="qtag">${tagOf(T.L)}</span> ${esc(T.title)}</h3><p class="dtext">${f(plainT(T))}</p></div>`).join('')}
 
 
@@ -877,28 +890,49 @@ function modesHTML(only){return MODES.filter(m=>!only||m[6]).map(([v,c,ico,t,zh,
 function viewHub(){$('#app').innerHTML=`<div class="stack"><h2>Cvičení <span class="zh">练习</span></h2><section class="modes">${modesHTML(true)}</section></div>`}
 
 /* ================= nápověda ================= */
+const CJK='[\\u3000-\\u303f\\u4e00-\\u9fff\\uff00-\\uffef]';
+function zhWrap(h){return h
+  .replace(new RegExp('\\s*\\(([^()]*'+CJK+'[^()]*)\\)','g'),'<span class="cn"> ($1)</span>')
+  .replace(new RegExp('(\\s·\\s|\\s=\\s|\\s)?('+CJK+'[^·()<]*?)(?=\\s*(?:·|\\(|\\)|<|$))','g'),(m,a,b)=>`<span class="cn">${a||''}${b}</span>`)}
 function hintOf(q){if(q.hint)return q.hint;if(q.id&&(q.id.startsWith('m:')||q.id.startsWith('n:')))return null;
   if((q.kind==='fill'||q.id.startsWith('s:'))&&G[q.L])return`Odříkej si řadu ${q.L}: ${G[q.L].words.map(r=>r[0]).join(', ')}. Je tam to slovo, nebo slovo příbuzné? 背一遍 ${q.L} 组：有这个词或它的同根词吗？`;return null}
 
+/* ================= věty (doplněný banka) ================= */
+const VETY=[["Rozárka není kůň, ale kob[y]la.", "罗扎尔卡不是公马，而是母马。"], ["Úb[y]tek úrody nás překvap[i]l.", "收成减少让我们很吃惊。"], ["Na s[i]lnici začal řidič troub[i]t.", "司机在公路上按起了喇叭。"], ["Statečný dob[y]vatel v[y]hl[í]žel nová území.", "勇敢的征服者眺望着新的领土。"], ["Hodiny na věži prav[i]delně odb[í]její.", "塔上的钟准时报时。"], ["Na pastvě se pásl malý b[ý]k.", "一头小公牛在牧场上吃草。"], ["Do skříňky schoval velkou krab[i]ci.", "他把一个大盒子藏进了小柜子里。"], ["Ze stráně začali běžci sb[í]hat dolů.", "赛跑的人开始从山坡上跑下来。"], ["Můj kamarád se jmenuje L[i]bor.", "我的朋友叫利博尔。"], ["V m[i]sce b[y]la čirá kapal[i]na.", "碗里有一种透明的液体。"], ["Zkušený l[y]žař sjížděl svah.", "经验丰富的滑雪者滑下山坡。"], ["Kočka se zastav[i]la a začala s[i] tlapku l[í]zat.", "猫停下来，开始舔爪子。"], ["Na obloze se objev[i]la bl[í]zká hvězda.", "天空中出现了一颗很近的星星。"], ["Na kopci jsou jen l[y]sé stromy.", "山上只有光秃秃的树。"], ["Cena na trhu začala kol[í]sat.", "市场上的价格开始波动。"], ["Rychle upl[y]nul celý rok.", "一整年很快就过去了。"], ["V tomto b[y]tovém domě se nám l[í]b[i]lo.", "我们很喜欢这栋公寓楼。"], ["Dítě se musí naučit správně um[ý]vat ruce.", "孩子必须学会正确地洗手。"], ["Na tomto m[í]stě se často setkáváme.", "我们经常在这个地方见面。"], ["V lese jsme objev[i]li krásnou m[ý]tinu.", "我们在森林里发现了一片美丽的林中空地。"], ["O čarovných m[í]lových botách sl[y]šel každý.", "每个人都听说过神奇的七里靴。"], ["Tatínek je zkušený m[y]sl[i]vec.", "爸爸是一位经验丰富的猎人。"], ["U potoka stála stará ml[ý]nská kola.", "小溪边立着古老的磨坊水车。"], ["Obchodník se snažil zákazníkům prodat p[y]tel.", "商人想把一个麻袋卖给顾客。"], ["Ten nápad b[y]l jen v[ý]m[y]sl.", "那个主意只是编造出来的。"], ["V pohádce se objev[i]la krásná v[í]la.", "童话里出现了一位美丽的仙女。"], ["Vlci v[y]li na měs[í]c.", "狼群对着月亮嚎叫。"], ["Pes v[y]cenil své p[y]sky.", "狗龇牙咧嘴，露出了嘴唇。"], ["Bohaté rodiny s[i] užívají přepych.", "富裕的家庭享受奢华的生活。"], ["Tělo odvezli do p[i]tevny.", "遗体被送到了解剖室。"], ["Chlapec p[i]l vodu ze studánky.", "男孩喝了泉水。"], ["Dívka b[y]la velmi p[y]šná na svou práci.", "女孩为自己的作品感到非常骄傲。"], ["Na dvoře stálo kamenné p[í]tko.", "院子里有一个石头饮水槽。"], ["Z balkonu b[y]l krásný v[ý]hled do kraje.", "从阳台上可以看到这一带的美丽景色。"], ["Hrubé nás[i]lí nemáme rádi.", "我们不喜欢粗暴的暴力。"], ["Bojovník z 15. století b[y]l Hus[i]ta.", "这位15世纪的战士是胡斯派信徒。"], ["V lednici b[y]l kousek s[ý]ra.", "冰箱里有一块奶酪。"], ["Do rybářské s[í]tě se chytila malá rybka.", "一条小鱼被渔网捕住了。"], ["Látka b[y]la nas[y]cená vodou.", "布料吸饱了水。"], ["V poli se m[i]hnul malý s[y]sel.", "一只小黄鼠在田野里一闪而过。"], ["Na jaře půda často v[y]s[y]chá.", "春天土壤常常变干。"], ["Had na pařezu s[y]čel.", "蛇在树桩上发出嘶嘶声。"], ["V galerii prob[í]hala velká v[ý]stava.", "画廊里正在举办一个大型展览。"], ["Na nádraží čekal ciz[i]nec.", "一个外国人在火车站等着。"], ["Moderní poez[i]e je občas opravdu krásná.", "现代诗有时真的很美。"], ["Můj kamarád se jmenuje V[i]ktor.", "我的朋友叫维克多。"], ["Ve vesnici se slav[i]lo ve velkém.", "村子里举行了盛大的庆祝。"], ["Naše vlasy potřebují trochu z[i]nku.", "我们的头发需要一点锌。"], ["Pomoc b[y]la zcela nez[i]štná.", "这份帮助完全是无私的。"], ["Sušené hrozny známe jako roz[i]nky.", "晒干的葡萄我们叫它葡萄干。"], ["V hodině jsme prob[í]rali jaz[y]kové cv[i]čení.", "课上我们做了语言练习。"], ["Pršívalo, b[ý]valo bláto.", "以前常下雨，到处是泥。"], ["Kdyb[y] neb[y]lo kdyb[y], neb[y]ly b[y] chyby.", "要是没有那么多“要是”，就不会有错误了。（谚语）"], ["Rožnovské hodiny smutně b[i]jí.", "罗日诺夫的钟悲伤地敲响。"], ["Hledáme slunný b[y]t.", "我们在找一套阳光充足的公寓。"], ["Paní b[y]tná se vrátila.", "女房东回来了。"], ["B[y]dleli jsme na b[ý]valé hájovně.", "我们曾经住在以前的护林员小屋里。"], ["Bab[i]čka suší na okně b[y]l[i]ny.", "奶奶在窗台上晒药草。"], ["Kočí práskal b[i]čem.", "马车夫甩着鞭子。"], ["Rychle nab[y]l, rychle pozb[y]l.", "来得快，去得也快。"], ["Vojáci b[y]li na rozcv[i]čce.", "士兵们在做热身操。"], ["B[í]lá barva.", "白色。"], ["Hb[i]tě pob[í]hal.", "敏捷地跑来跑去。"], ["Přeb[y]tečný náb[y]tek.", "多余的家具。"], ["Obraz se m[i] l[í]b[i]l.", "我喜欢这幅画。"], ["Zelená kob[y]lka.", "绿色的蚱蜢。"], ["B[í]lá mlha.", "白色的雾。"], ["Velký zb[y]tek.", "剩下很多。"], ["Ob[y]čejný den.", "普通的一天。"], ["Válečná b[i]tva.", "战争中的战役。"], ["Sl[í]b[i]l návštěvu.", "他答应来拜访。"], ["Vaječný b[í]lek.", "蛋白。"], ["Ab[y]ch nezapomněl.", "为了不忘记。"], ["Rozb[i]tá krab[i]čka.", "摔坏的小盒子。"], ["Nové b[y]dl[i]ště.", "新住址。"], ["Kab[i]na letadla.", "飞机机舱。"], ["Strakatý b[ý]k.", "花斑公牛。"], ["Chlapec zlob[i]l.", "男孩很调皮。"], ["Obl[í]b[i]l s[i] knihu.", "他喜欢上了这本书。"], ["Malý b[ý]ček.", "小公牛。"], ["Hodiny b[i]jí.", "钟在敲响。"], ["Závodník v[y]b[í]há na trať.", "赛跑选手冲上跑道。"], ["Horská b[y]střina.", "山间溪流。"], ["B[ý]valo bláto.", "以前到处是泥。"], ["B[i]čík na koně.", "赶马用的小鞭子。"], ["Ob[ý]vací pokoj a kuchyň.", "客厅和厨房。"], ["Dob[y]tčí trh.", "牲畜市场。"], ["Neob[y]čejný obraz.", "不寻常的画。"], ["Nově ob[í]lený b[y]t.", "刚刷白的公寓。"], ["L[i]ška B[y]strouška.", "小狐狸比斯特罗乌什卡（童话角色）。"], ["Mladý dob[y]tek na pastvě.", "牧场上的小牲畜。"], ["Pob[ý]val mezi přáteli.", "他和朋友们待在一起。"], ["První slab[i]kář.", "第一本识字课本。"], ["Staré zv[y]ky a ob[y]čeje.", "古老的风俗习惯。"], ["P[í]t b[y]l[i]nkový čaj.", "喝草药茶。"], ["Kdyb[y]ch se vrátil.", "要是我回来的话。"], ["Tajuplná b[y]tost.", "神秘的生物。"], ["V[ý]hodná nab[í]dka.", "优惠的报价。"], ["Zb[y]tečná ztráta.", "不必要的损失。"], ["Lehké živob[y]tí.", "轻松的生计。"], ["Jedeme do Přib[y]slavi.", "我们去普日比斯拉夫。"], ["Dlouhý b[i]č.", "长鞭子。"], ["Zb[y]tek jídla.", "剩饭。"], ["Kob[y]lka luční.", "草地蚱蜢。"], ["Dětské nádob[í]čko pro panenky.", "给洋娃娃玩的儿童小餐具。"], ["B[i]tva tří císařů.", "三皇会战（奥斯特里茨战役）。"], ["Sb[í]rat léčivé b[y]l[i]ny.", "采集药草。"], ["Rozb[i]té hodiny.", "坏掉的钟。"], ["Starob[y]lá truhla.", "古老的箱子。"], ["V[y]b[í]l[i]t b[y]t.", "把公寓刷白。"], ["Paní b[y]tná.", "女房东。"], ["Nový příb[y]tek.", "新住所。"], ["Pomáhal b[y]ch rád.", "我很乐意帮忙。"], ["B[i]cí hodiny.", "报时钟。"], ["Rozzlob[i]l se na nás.", "他生我们的气了。"], ["B[i]tevní pole.", "战场。"], ["B[ý]čí zápasy.", "斗牛。"], ["Netrhej zelené b[y]l[i]ny.", "不要摘绿色的草药。"], ["Úb[y]tek vody.", "水量减少。"], ["Tak ab[y]chom odešli.", "那我们该走了。"], ["Zab[ý]vat se botanikou.", "研究植物学。"], ["B[y]střice nad Pernštejnem.", "佩尔恩什泰因畔比斯特日采（城市名）。"], ["Poleva z vaječných b[í]lků.", "用蛋白做的糖霜。"], ["B[y]tový úřad.", "住房管理处。"], ["Tři kob[y]ly.", "三匹母马。"], ["Zab[y]dlený b[y]t.", "已经住习惯的公寓。"], ["B[ý]ložravec.", "食草动物。"], ["Vzdálená ob[y]dlí.", "遥远的住所。"], ["Neodb[y]tný člověk.", "缠人的人。"], ["Trvalé b[y]dl[i]ště.", "永久住址。"], ["L[í]b[i]vá p[í]seň.", "好听的歌。"], ["Nab[ý]vat vědomosti ve škole.", "在学校里获取知识。"], ["Pob[ý]vat na horách.", "在山里逗留。"], ["Dob[ý]vat černé uhlí.", "开采煤炭。"], ["Sb[í]t bednu ze dřeva.", "用木头钉一个箱子。"], ["Pob[ý]vat v Praze.", "在布拉格逗留。"], ["Nab[í]t s[i] na náledí.", "在冰面上摔了一跤。"], ["Dob[y]tí hradu.", "攻占城堡。"], ["Dob[ý]val pařez.", "他把树桩挖了出来。"], ["Ub[ý]vat na váze.", "体重减轻。"], ["B[ý]t někol[i]k dní na návštěvě u tety.", "在姑姑家做客几天。"], ["Pozb[ý]vat naděje.", "渐渐失去希望。"], ["Peníze nám ub[y]ly.", "我们的钱变少了。"], ["Chovat dob[y]tek.", "饲养牲畜。"], ["Přib[í]t hřeb[í]kem prkno.", "用钉子把木板钉上。"], ["Odb[ý]t práci.", "敷衍了事。"], ["Honza zab[i]l draka.", "洪扎杀死了龙。"], ["Únor b[í]lý, pole s[í]lí.", "二月一片白，田地长力气。（谚语）"], ["B[i]tevní lodě se potop[i]ly.", "战舰沉没了。"], ["Kob[y]lka malá, kovat se nedá.", "小母马太小，没法钉马掌。（谜语）"], ["Armáda dob[y]la město.", "军队攻占了城市。"], ["Krupob[i]tí zničilo úrodu.", "冰雹毁了庄稼。"], ["Nab[í]z[í]me vám nový b[y]t.", "我们为您提供新公寓。"], ["Blesk b[i]je do v[y]sokých stromů.", "闪电劈向高大的树。"], ["Hodiny odb[i]ly půlnoc.", "钟敲响了午夜。"], ["Pojedeme na letní b[y]t.", "我们去避暑住处。"], ["B[í]lý holub usedl na b[i]dlo.", "白鸽落在了栖杆上。"], ["Nevěsta b[y]la celá b[í]lá.", "新娘一身雪白。"], ["Sb[í]rání známek se m[i] l[í]b[i]lo.", "我以前很喜欢集邮。"], ["Ráno b[ý]vá ob[y]čejně chladno.", "早上通常很冷。"], ["Ob[y]vatelé nových b[y]tů stěhovali náb[y]tek.", "新公寓的居民在搬家具。"], ["Zb[y]něk je neob[y]čejně b[y]strý žák.", "兹比涅克是个特别聪明的学生。"], ["Cestu rozb[í]jeli sb[í]ječkou.", "他们用风镐凿开路面。"], ["Dnes nab[í]z[í]me nové knihy.", "今天我们推出新书。"], ["Cesty se sb[í]haly u lesa.", "几条路在森林边交汇。"], ["Bab[i]čka b[y]dlela bl[í]zko.", "奶奶住得很近。"], ["B[y]střina hb[i]tě přeskakuje kameny.", "山涧敏捷地越过石头。"], ["Úkol b[y]l odb[y]tý.", "任务做得很马虎。"], ["B[y]lo b[y] vám to m[i]lé?", "您会觉得高兴吗？"], ["Za dobrého počasí b[ý]vají v[i]dět hory.", "天气好的时候常常能看见群山。"], ["V neděli b[ý]váme ob[y]čejně doma.", "星期天我们通常在家。"], ["Po cestě do Prahy b[ý]vám ob[y]čejně unavená.", "去布拉格的路上我通常很累。"], ["L[í]b[i]ly se nám louky plné b[y]l[i]nek.", "我们喜欢长满草药的草地。"], ["B[í]lé pečivo b[y]lo čerstvé.", "白面包很新鲜。"], ["Nedávno jsme b[y]li na zájezdě.", "我们不久前去旅行了。"], ["Ob[i]lí pomalu dozrávalo.", "庄稼慢慢成熟了。"], ["Přišlo s[i]lné krupob[i]tí a po něm b[y]la velká b[í]da.", "下了一场大冰雹，之后是严重的贫困。"], ["Pálí ho dobré b[y]dlo - má dobré živob[y]tí.", "日子过得太好，反而惹事。（俗语）"], ["Ostře nab[i]tá puška je nebezpečná.", "上了子弹的枪很危险。"], ["U hřb[i]tova b[y]la nalezena tři ub[i]tá zv[í]řata.", "在墓地附近发现了三只被打死的动物。"], ["Zb[y]něk se rád chlub[i]l.", "兹比涅克喜欢炫耀。"], ["Kdyb[y]ch to b[y]l b[ý]val věděl, nechodil b[y]ch tam.", "要是我早知道，就不会去那里了。"], ["Z hrnku ub[y]lo mléko.", "杯子里的牛奶少了。"], ["Chtěl b[y]ch vám pomoci.", "我想帮助您。"], ["Kob[y]la a hříbata pob[í]hala po cestě.", "母马和小马驹在路上跑来跑去。"], ["V neděli b[ý]váme ob[y]čejně na v[ý]letě.", "星期天我们通常去郊游。"], ["L[í]b[i]ly se nám louky plné voňavých b[y]l[i]nek.", "我们喜欢长满芳香草药的草地。"], ["B[y]strý potůček tam hb[i]tě přeskakuje kameny.", "湍急的小溪敏捷地越过石头。"], ["Přivezli novou sb[í]ječku.", "他们运来了一台新的风镐。"], ["Kob[y]la hb[i]tě pob[í]há po cestě.", "母马敏捷地在路上跑来跑去。"], ["Ze skály nad b[y]střinou b[ý]vá pěkný v[ý]hled.", "从湍流上方的岩石上通常能看到美丽的景色。"], ["Cesty se sb[í]haly za vsí.", "几条路在村子后面交汇。"], ["Odnesl jsem ub[i]té zv[í]ře.", "我把被打死的动物拿走了。"], ["Nedávno jsme b[y]li na kopci.", "我们不久前去过山上。"], ["Někdy jsou v[i]dět příb[y]tky l[i]dí i chlévy pro b[ý]ky i jiný dob[y]tek.", "有时能看见人们的住所，还有公牛和其他牲畜的棚子。"], ["Přehnalo se s[i]lné krupob[i]tí.", "一场猛烈的冰雹过去了。"], ["Pálí ho dobré b[y]dlo.", "他日子过得太好了。（俗语）"], ["Ostře nab[i]tá puška v[i]sí na dřevěném b[i]dle.", "上了子弹的枪挂在木杆上。"], ["B[í]lá kočička se v[y]hřívá na slunci.", "白色的小猫在晒太阳。"], ["Dětí z bl[í]zkého okolí přib[ý]valo.", "附近来的孩子越来越多。"], ["B[ý]vají v[i]dět lány ob[i]lí.", "常常能看到大片的庄稼地。"], ["Mam[i]nka koup[i]la b[í]lé plátno.", "妈妈买了白色的亚麻布。"], ["Ve světě je ještě mnoho b[í]dy.", "世界上仍有很多贫困。"], ["Krotitel práskl b[i]čem.", "驯兽师甩了一下鞭子。"], ["Tetička nás pob[í]zela, ab[y]chom jedli.", "姨妈催我们吃东西。"], ["Hřeb[í]k b[y]l rezavý.", "钉子生锈了。"], ["Ve vejci je b[í]lek a žloutek.", "蛋里有蛋白和蛋黄。"], ["Urodilo se mnoho ob[i]lí.", "庄稼丰收了。"], ["B[y]lo b[y] škoda tu hračku rozb[í]t.", "把这个玩具弄坏就太可惜了。"], ["Kol[i]k peněz vám zb[y]lo?", "你们还剩多少钱？"], ["Pes má b[y]strý čich.", "狗的嗅觉很灵敏。"], ["Hodiny odb[i]ly dvanáctou.", "钟敲了十二下。"], ["Jan Lucemburský b[y]l zab[i]t v b[i]tvě u Kresčaku.", "卢森堡的约翰在克雷西战役中阵亡。"], ["Peřina b[y]la přehozena přes b[i]dlo.", "被子搭在晾杆上。"], ["B[ý]valo tam veselo.", "那里以前很热闹。"], ["B[y]li jsme pozváni na zab[í]jačku do B[y]lan.", "我们被邀请去比拉尼参加杀猪宴。"], ["Jan je můj b[ý]valý spolužák.", "扬是我以前的同学。"], ["Úb[y]tek krve raněného je příl[i]š velký.", "伤员失血太多了。"], ["U řeky nás obtěžovali neodb[y]tní komáři.", "河边纠缠不休的蚊子让我们很烦。"], ["Čas ub[í]há jako voda.", "时间像流水一样流逝。"], ["Španělští dob[y]vatelé b[y]li domorodci přijati přátelsky.", "西班牙征服者受到了当地人的友好接待。"], ["Surovec zab[i]l psa.", "一个残暴的人打死了狗。"], ["Hráč hb[i]tě unikal oběma obráncům.", "球员敏捷地躲过了两名后卫。"], ["V říjnu se dob[ý]vají brambory.", "十月挖土豆。"], ["V b[y]střině plavali pstruzi.", "山涧里游着鳟鱼。"], ["Starob[y]lý náb[y]tek b[y]l rozb[i]tý.", "古老的家具被打坏了。"], ["Domek už není způsob[i]lý k ob[ý]vání.", "这间小房子已经不适合居住了。"], ["Puška nemá zůstávat nab[i]tá.", "枪不应该一直装着子弹。"], ["Nesm[í]š ten úkol odb[ý]t.", "你不可以敷衍这项作业。"], ["Na zahrádce bujelo všel[i]jaké b[ý]lí.", "花园里长满了各种杂草。"], ["Omáčku nab[í]ráme sběračkou.", "我们用汤勺舀酱汁。"], ["Strýček nás zásob[i]l medem.", "叔叔给我们供应蜂蜜。"], ["V ob[ý]vacím pokoji je také knihovna.", "客厅里还有一个书柜。"], ["Každý má při své práci postupně nab[ý]t zručnosti.", "每个人在工作中都应该逐渐掌握技能。"], ["Vody v přehradě ub[y]lo.", "水库里的水变少了。"], ["Já jsem nikomu nic nesl[í]b[i]l.", "我没有答应过任何人任何事。"], ["Tur domácí patří mezi b[ý]ložravce.", "家牛属于食草动物。"], ["Poctivě nab[y]tý majetek s[i] zasluhuje ochranu.", "正当获得的财产应受到保护。"], ["Jeho dědeček prý nab[y]l velkého jmění.", "据说他爷爷获得了一大笔财产。"], ["Nekval[i]tní zboží nešlo na odb[y]t.", "劣质商品卖不出去。"], ["Nového spolužáka jsme s[i] velmi obl[í]b[i]li.", "我们很喜欢新同学。"], ["Křečci s[i] v teráriu v[y]budovali z hadříčků ob[y]dlí.", "仓鼠在饲养箱里用碎布搭了一个窝。"], ["Přijď domů, až usl[y]šíš odb[í]t šest hodin.", "听到钟敲六点就回家。"], ["Dítě b[y]lo na p[í]sku samo.", "孩子一个人在沙地上。"], ["O v[í]kendu b[ý]vají na chatě.", "周末他们通常在别墅。"], ["Na pasece skákaly luční kob[y]lky.", "林间空地上跳着草地蚱蜢。"], ["Děti s[i] opakovaly násob[i]lku.", "孩子们在背乘法表。"], ["Vrabci sb[í]rali zrní.", "麻雀在啄谷粒。"], ["Uveďte adresu svého b[y]dl[i]ště.", "请写下你的住址。"], ["Karel nechtěl b[ý]t sám doma.", "卡雷尔不想一个人待在家。"], ["Nikoho b[y]chom neměli b[í]t.", "我们不应该打任何人。"], ["Pole poničilo krupob[i]tí.", "冰雹毁了田地。"], ["Někdo neměl peníze ani na živob[y]tí.", "有人连维持生计的钱都没有。"], ["Dbáme, ab[y] náš příb[y]tek b[y]l čistý.", "我们注意保持住所干净。"], ["Mnoho našich předků se b[i]lo za svobodu vlasti.", "我们的许多祖先为祖国的自由而战。"], ["Je dlouhý a hubený jako b[i]dlo.", "他又高又瘦，像根竿子。"], ["Jezdec pob[í]dl koníka b[i]číkem.", "骑手用小鞭子催马。"], ["Bab[i]čka Boženy Němcové zachovávala staré ob[y]čeje.", "鲍日娜·聂姆佐娃的祖母保持着古老的习俗。"], ["Neměli b[y]ste se zlob[i]t.", "你们不应该生气。"], ["Bělásek má b[í]lá křídla.", "菜粉蝶有白色的翅膀。"], ["Některé l[i]di pálí dobré b[y]dlo.", "有些人日子过得太好反而惹事。"], ["V některých zemích se p[i]je kob[y]lí mléko.", "有些国家的人喝马奶。"], ["Zemědělská farma měla přeb[y]tek mléka.", "农场的牛奶有剩余。"], ["Na venkově b[ý]valo mnoho b[í]dy.", "农村过去很贫穷。"], ["Vaše nab[í]dka b[y]la nev[ý]hodná.", "你们的报价不划算。"], ["Jak jde na odb[y]t zelenina?", "蔬菜卖得怎么样？"], ["V muzeu jsme s[i] prohl[í]želi sb[í]rky různých starob[y]lých nástrojů.", "我们在博物馆里参观了各种古老乐器的收藏。"], ["Vědec se zab[ý]val studiem jaz[y]ka ob[y]vatelů v povodí Nilu.", "科学家研究尼罗河流域居民的语言。"], ["Loni jsme b[y]dleli v B[y]střici pod Hostýnem.", "去年我们住在霍斯廷山下比斯特日采。"], ["Potřebujeme ob[y]čejné b[i]dlo na klepání koberců.", "我们需要一根普通的竿子来拍打地毯。"], ["Na b[í]dných polích Vrchov[i]ny se ob[i]lí daří ob[y]čejně velmi špatně.", "高地贫瘠的田地上庄稼通常长得很差。"], ["V přírodop[i]se jsme se učili o b[i]zonovi, v chem[i]i jsme prob[í]rali b[í]lkov[i]ny.", "生物课上我们学了野牛，化学课上学了蛋白质。"], ["Drábům se na panských polích také říkalo b[i]řici.", "领主田里的监工也叫“法警”。"], ["Nezb[y]lo vám kousek b[í]lého plátna?", "你们没剩一块白布吗？"], ["Nab[í]z[í]me vám příjemný pob[y]t v Krkonoších.", "我们为您提供在克尔科诺谢山舒适的住宿。"], ["Tyče b[y]ly zab[i]ty hluboko do půdy.", "杆子被深深地打进土里。"], ["Na hřišti rozb[i]li stany návštěvníci koncertu.", "音乐会观众在操场上搭起了帐篷。"], ["Na jatkách budou zv[í]řata zab[i]ta.", "动物将在屠宰场被宰杀。"], ["Učili se, jak správně zab[í]t hřeb[í]k do dřeva.", "他们学习如何正确地把钉子钉进木头。"], ["Když došli na m[í]sto, rozb[i]li stan.", "他们到了地方就搭起了帐篷。"], ["Zab[i]té zv[í]ře leželo nedaleko od cesty.", "被打死的动物躺在离路不远的地方。"], ["Zab[í]jela čas v[y]sedáváním v kavárně.", "她坐在咖啡馆里消磨时间。"], ["Při nehodě b[y]l jeden člověk zab[i]t.", "事故中有一人死亡。"], ["Rozb[i]tý džbánek nešlo slep[i]t.", "打碎的水罐粘不起来了。"], ["Počítačové hry jsou často zab[i]jákem času.", "电脑游戏常常是消磨时间的“杀手”。"], ["Právník v[y]dob[y]l pohledávku po třech letech splatnosti.", "律师在逾期三年后追回了欠款。"], ["Baterie v mob[i]lu b[y]la rychle dob[i]tá.", "手机电池很快就充好了。"], ["Těžce v[y]dob[y]tý úspěch sportovce po namáhavém zápase.", "运动员在艰苦比赛后来之不易的胜利。"], ["Když se dob[y]l dovnitř, už tam nikdo neb[y]l.", "等他闯进去时，那里已经没有人了。"], ["Hnědé uhlí se dob[ý]vá formou povrchové těžby.", "褐煤是露天开采的。"], ["Honza zab[i]l draka a dob[y]l hrad, kde drak b[y]dlel.", "洪扎杀死了龙，攻占了龙住的城堡。"], ["Přes m[ý]tinu přeběhla l[i]ška.", "一只狐狸跑过林中空地。"], ["Hb[i]tá veverka v[y]běhla na strom.", "敏捷的松鼠跑上了树。"], ["M[y]ška sv[i]žně vklouzla do díry.", "小老鼠灵巧地钻进了洞里。"], ["Po m[ý]tině se plaz[i]l slep[ý]š.", "一条蛇蜥在林中空地上爬行。"], ["Na v[y]sokém smrku seděl v[ý]r.", "高高的云杉上停着一只雕鸮。"], ["Zaječí pel[í]šek b[y]l prázdný.", "兔子的小窝是空的。"], ["Z lesa na s[i]lnici v[y]běhli srnci.", "几只狍子从森林跑上了公路。"], ["B[y]lo sl[y]šet houkání s[ý]čka.", "能听到小鸮的叫声。"], ["Bab[i]čka sb[í]rala lesní b[y]l[i]nky.", "奶奶在采林中草药。"], ["S[y]sel v[y]kukoval z nory.", "黄鼠从洞里往外张望。"], ["V[i]klá se m[i] zub.", "我的牙齿松动了。"], ["V[y]cv[i]čený ps[í]k zv[í]těz[i]l v mez[i]národní soutěži.", "训练有素的小狗在国际比赛中获胜。"], ["Chtěla se zv[i]ditelnit, a proto se chovala nev[y]b[í]ravě.", "她想引人注目，所以举止很不得体。"], ["Narýsovat sv[i]slou čáru podle prav[í]tka.", "用尺子画一条竖线。"], ["Nové s[í]dl[i]ště naz[ý]vají V[ý]šina.", "新住宅区叫“高地”。"], ["S[ý]korovi b[y]dlí u s[i]lnice na V[i]zov[i]ce.", "西科拉一家住在通往维佐维采的公路旁。"], ["Jaz[y]kolamy v[y]slovoval bez chyb.", "他念绕口令一点都不出错。"], ["Zv[y]kla s[i] na špagety pos[y]pané s[ý]rem.", "她习惯了撒奶酪的意大利面。"], ["V[ý]jimka potvrzuje prav[i]dlo.", "例外证明规则。（谚语）"], ["Ob[ý]váme nový b[y]t", "我们住进了新公寓。"], ["Zb[y]něk sb[i]l budku", "兹比涅克钉了一个鸟屋。"], ["B[i]voj b[y]l s[i]lák", "比沃伊是个大力士。"], ["staré ob[y]čeje", "古老的习俗。"], ["starob[y]lé ob[y]dlí", "古老的住所。"], ["město Přib[y]slav", "普日比斯拉夫市。"], ["dob[ý]vat hrad", "攻打城堡。"], ["nab[ý]t majetek", "获得财产。"], ["kab[i]na letadla", "飞机机舱。"], ["b[i]tevní pole", "战场。"], ["nab[i]té zbraně", "上了子弹的武器。"], ["b[i]tva u L[i]pan", "利帕尼战役。"], ["v[y]mlátit ob[i]lí", "打谷子。"], ["slovo se skládá ze slab[i]k", "单词由音节组成。"], ["kab[i]na řidiče", "驾驶室。"], ["plechový bub[í]nek", "铁皮小鼓。"], ["b[y]l[i]nkový čaj", "草药茶。"], ["nový b[y]t", "新公寓。"], ["mořská hlub[i]na", "海洋深处。"], ["ob[ý]vací pokoj", "客厅。"], ["hodiny odb[i]ly poledne", "钟敲响了正午。"], ["krab[i]ce hřeb[í]ků", "一盒钉子。"], ["b[í]lá kočka", "白猫。"], ["dob[y]tek se pásl", "牲畜在吃草。"], ["dob[í]t mob[i]lní telefon", "给手机充电。"], ["ryb[í]zový koláč", "红醋栗蛋糕。"], ["Zb[y]něk b[y]l nemocný", "兹比涅克生病了。"], ["starý ml[y]nář", "老磨坊主。"], ["l[i]bové maso", "瘦肉。"], ["jedovatý pl[y]n", "有毒气体。"], ["škodl[i]vý l[ý]kožrout", "有害的树皮甲虫。"], ["l[í]ný Honza", "懒惰的洪扎。"], ["L[y]sá hora", "利萨山。"], ["pol[y]kat sl[i]ny", "咽口水。"], ["l[í]skový keř", "榛树丛。"], ["nesl[y]šný šepot", "听不见的耳语。"], ["uml[í]t kávu", "磨咖啡。"], ["bl[y]štivé skl[í]čko", "闪闪发光的玻璃片。"], ["červený kalich tul[i]pánu", "郁金香红色的花杯。"], ["pel[y]ňkový odvar", "苦艾煎汁。"], ["hebký pl[y]š", "柔软的长毛绒。"], ["l[ý]tkový sval", "小腿肌肉。"], ["potichu zavzl[y]kat", "轻声抽泣。"], ["l[í]zat zmrzl[i]nu", "舔冰淇淋。"], ["l[í]bezná tvář", "可爱的脸庞。"], ["rozpl[ý]vat se na jaz[y]ku", "在舌头上融化。"], ["Starý ml[ý]n", "老磨坊。"], ["červený tul[i]pán", "红色郁金香。"], ["kl[i]dný obl[i]čej", "平静的脸。"], ["děda nedosl[ý]chá", "爷爷耳朵有点背。"], ["namožené l[ý]tko", "拉伤的小腿。"], ["na obzoru se bl[ý]sklo", "地平线上闪了一下电光。"], ["pl[í]žil se nocí", "他在夜里悄悄潜行。"], ["pl[y]nulá řeč", "流利的讲话。"], ["Pavl[í]k snídá rohl[í]k", "帕夫利克早餐吃面包卷。"], ["kino je bl[í]zko", "电影院很近。"], ["pel[y]něk je hořký", "苦艾很苦。"], ["nal[i]l s[i] l[i]monádu", "他给自己倒了柠檬水。"], ["l[i]pový květ", "椴树花。"], ["pol[y]kám oběd", "我在吞下午饭。"], ["mal[i]čká El[i]ška", "小小的埃利什卡。"], ["Horský průsm[y]k", "山口。"], ["um[ý]t nádobí", "洗碗。"], ["jedovatá zm[i]je", "毒蛇（极北蝰）。"], ["m[í]t narozeniny", "过生日。"], ["zlom[y]slný nápad", "恶意的主意。"], ["dobrý úm[y]sl", "好意。"], ["užitečný hm[y]zožravec", "有益的食虫动物。"], ["V[y]soké M[ý]to", "维索凯米托（城市名）。"], ["housle a sm[y]čec", "小提琴和琴弓。"], ["nam[y]dl[i]t s[i] ruce", "往手上抹肥皂。"], ["m[i]lá mam[i]nka", "亲爱的妈妈。"], ["medv[í]dek m[ý]val", "小浣熊。"], ["hlem[ý]ždí tempo", "蜗牛般的速度。"], ["m[í]sa ovoce", "一盆水果。"], ["M[i]lada je um[í]něná", "米拉达很固执。"], ["roztom[i]lé m[i]m[i]nko", "可爱的小宝宝。"], ["m[y]ší díra", "老鼠洞。"], ["m[i]nulý týden", "上周。"], ["velký m[í]č", "大球。"], ["v[y]m[y]slet příklad", "想出一道例题。"], ["om[y]vatelná tapeta", "可擦洗的墙纸。"], ["vzpom[í]nky na m[i]nulost", "对往事的回忆。"], ["m[i]luji Petru", "我爱彼得拉。"], ["m[y]ší kožíšek", "老鼠皮毛。"], ["nejsi neom[y]lný", "你也不是不会犯错的。"], ["um[y]j s[i] ruce", "洗洗手。"], ["nesm[y]slné podm[í]nky", "荒唐的条件。"], ["nam[y]dli s[i] ruce", "给手抹上肥皂！"], ["m[y] se máme dobře", "我们过得很好。"], ["m[í]t štěstí", "运气好。"], ["prom[i]nout om[y]l", "原谅错误。"], ["Páv se p[y]šnil svými p[í]rky.", "孔雀炫耀它的羽毛。"], ["Tap[í]r je l[i]chokop[y]tník.", "貘是奇蹄动物。"], ["Klop[ý]tl jsem o p[y]tel p[í]sku.", "我被一袋沙子绊了一下。"], ["Netop[ý]r létá v noci.", "蝙蝠在夜里飞。"], ["Sp[i]sovatel napsal další kap[i]tolu.", "作家又写了一章。"], ["P[i]š menší p[í]smena.", "把字母写小一点。"], ["Nep[í]skej pod oknem, kap[i]tán spí.", "别在窗下吹口哨，船长在睡觉。"], ["L[i]stonoš roznáší dop[i]sy a časop[i]sy.", "邮递员送信和杂志。"], ["Prop[i]sovací tužka leží vedle lamp[i]čky.", "圆珠笔在小台灯旁边。"], ["S[y]pký p[í]sek", "松散的沙子。"], ["s[y]chravé počasí", "阴冷潮湿的天气。"], ["s[i]lný provaz", "结实的绳子。"], ["s[y]slí nora", "黄鼠洞。"], ["kozí s[ý]r", "山羊奶酪。"], ["s[y]rové maso", "生肉。"], ["prašná s[i]lnice", "尘土飞扬的公路。"], ["otec se s[y]nem", "父亲和儿子。"], ["jemný zás[y]p", "细腻的爽身粉。"], ["školní bes[í]dka", "学校联欢会。"], ["nenas[y]tný pes", "贪吃的狗。"], ["zm[i]je zas[y]čela", "毒蛇发出了嘶嘶声。"], ["velké s[í]dl[i]ště", "大型住宅区。"], ["tis[í]c korun", "一千克朗。"], ["s[ý]korka obecná", "大山雀。"], ["s[y]tý pes", "吃饱的狗。"], ["továrna na s[i]rky", "火柴厂。"], ["s[ý]rový rohl[í]k", "奶酪面包卷。"], ["rychlá las[i]čka", "敏捷的伶鼬。"]];
+const DUALRE=/^(na|do|po|od|při|u|z|za|pře|vy|s|o)?b[iíyý](l[aoiy]?|t|ti)$|^(pil|pyl|vili|vyli|vil|vyl|vila|vyla|mi|my|vi|vy)$/i;
+function parseV(v){const br=[];let plain='';for(let i=0;i<v.length;i++){if(v[i]==='['&&v[i+2]===']'){br.push({pos:plain.length,ch:v[i+1]});plain+=v[i+1];i+=2}else plain+=v[i]}
+  const isL=c=>!!c&&/\p{L}/u.test(c);
+  br.forEach(b=>{let a=b.pos,e=b.pos+1;while(isL(plain[a-1]))a--;while(isL(plain[e]))e++;b.at=a;b.word=plain.slice(a,e);b.k=b.pos-a;b.L=plain[b.pos-1].toUpperCase();b.base='ií'.includes(b.ch.toLowerCase())?'i':'y'});
+  return{plain,br}}
+const VP=VETY.map(([v,zh])=>({...parseV(v),zh}));
+const VETYQ=VP.flatMap((vp,vi)=>vp.br.map(b=>({id:`w:${vi}:${b.pos}`,kind:'choice',L:b.L,prompt:'Doplň slovo do věty · 选词填空',sent:vp.plain.slice(0,b.at)+'___'+vp.plain.slice(b.at+b.word.length),opts:[b.word,swapAt(b.word,b.k)],a:0,why:vp.zh})));
+/* slova s i z vět → doplňovačka i/y (s větou jako nápovědou) */
+(()=>{const have=new Set(FILL.map(f=>f.t.toLowerCase()));LETTERS.forEach(L=>G[L].traps.forEach(p=>p.forEach(x=>{have.add(x[0].toLowerCase());have.add(x[5].toLowerCase())})));
+  VP.forEach(vp=>vp.br.forEach(b=>{if(b.base!=='i')return;const w=b.word,lw=w.toLowerCase();
+    if(have.has(lw)||(w[0]!==lw[0]&&b.at>0)||['bivoj','milada','pavlík','si'].includes(lw))return;const f=swapAt(w,b.k).toLowerCase();if(DUALRE.test(f)||have.has(f))return;
+    if([...w].filter((c,j)=>j>0&&'bflmpsvz'.includes(lw[j-1])&&'iíyý'.includes(lw[j])).length>1&&!vp.br.every(x=>x.at!==b.at||x.pos===b.pos))return;
+    have.add(lw);FILL.push({id:'f:'+w,kind:'fill',L:b.L,t:w,k:b.k,ans:'i',zh:'',e:'',src:null,how:'ctx',ctx:vp.plain.slice(0,b.at)+'\u0001'+vp.plain.slice(b.at+w.length),ctxzh:vp.zh})}))})();
 /* ================= hledání chyb ================= */
 let hc=null,hcN=10;
 const FMAP=new Map();FILL.forEach(f=>{const k=f.t.toLowerCase();if(!f.t.includes(' ')&&!FMAP.has(k))FMAP.set(k,f)});
-function sentBank(){const out=[],add=(s,c,zh)=>{if(c.length)out.push({s,cands:c,zh:zh||''})};
+function sentBank(){const out=[],add=(s,c,zh,clk)=>{if(c.length)out.push({s,cands:c,zh:zh||'',clk})};
   const fromTokens=s=>{const c=[],re=/\p{L}+/gu;let m;while((m=re.exec(s))){const f=FMAP.get(m[0].toLowerCase());if(f)c.push({at:m.index,k:f.k,L:f.L,q:f,word:m[0]})}return c};
   WORDS.forEach(w=>add(w.ex,fromTokens(w.ex),w.exzh));
   LETTERS.forEach(L=>G[L].traps.forEach(p=>p.forEach(x=>{const st=x[2],at=st.indexOf(x[5]),c=fromTokens(st).filter(o=>o.at!==at);
     if(at>=0){const k=gapAt(x[5],'bflmpsvz','yýií');if(k>=0){const chh=x[5][k].toLowerCase();c.push({at,k,L,q:null,word:x[5],base:'yý'.includes(chh)?'y':'i'})}}add(st,c,x[3])})));
   TEXTS.forEach(T=>{const P=parseT(T),re=/[^.!?]+[.!?]/g;let m,si=0;while((m=re.exec(P.full))){const zh=(T.zh||[])[si++];const lead=m[0].length-m[0].trimStart().length,a=m.index+lead,b=m.index+m[0].length;
     add(m[0].trim(),P.gaps.filter(g=>g.pos>=a&&g.pos<b).map(g=>({at:g.pos-g.k-a,k:g.k,L:g.L,q:null,word:g.word,base:g.base})),zh)}});
+  VP.forEach(vp=>add(vp.plain,vp.br.map(b=>({at:b.at,k:b.k,L:b.L,q:null,word:b.word,base:b.base})),vp.zh,new Set(vp.br.map(b=>b.at))));
   const u=new Map();out.forEach(o=>{if(!u.has(o.s))u.set(o.s,o)});return[...u.values()]}
 const VALIDW=(()=>{const v=new Set(FMAP.keys());LETTERS.forEach(L=>G[L].traps.forEach(p=>p.forEach(x=>{v.add(x[0].toLowerCase());v.add(x[5].toLowerCase())})));return v})();
-const flipOk=c=>!VALIDW.has(swapAt(c.word,c.k).toLowerCase());
+const flipOk=c=>{const f=swapAt(c.word,c.k).toLowerCase();return!VALIDW.has(f)&&!DUALRE.test(f)};
 const isJudge=w=>/[bflmpsvz][iíyý]/i.test(w);
 const judgeCount=s=>(s.match(/\p{L}+/gu)||[]).filter(isJudge).length;
-function hcQs(n){const bank=sentBank().map(o=>({...o,cands:o.cands.filter(c=>sel.has(c.L)&&'iíyý'.includes(o.s[c.at+c.k])&&flipOk(c))})).filter(o=>o.cands.length&&judgeCount(o.s)>=2);
-  return pick(bank,n).map(o=>{const maxE=Math.min(2,o.cands.length,judgeCount(o.s)-1),ne=maxE>=2&&Math.random()<.35?2:1,errs=pick(o.cands,ne).sort((a,b)=>a.at-b.at);let sh=o.s;
+const jc=o=>o.clk?o.clk.size:judgeCount(o.s);
+function hcQs(n){const bank=sentBank().map(o=>({...o,cands:o.cands.filter(c=>sel.has(c.L)&&'iíyý'.includes(o.s[c.at+c.k])&&flipOk(c))})).filter(o=>o.cands.length&&jc(o)>=2);
+  return pick(bank,n).map(o=>{const maxE=Math.min(2,o.cands.length,jc(o)-1),ne=maxE>=2&&Math.random()<.35?2:1,errs=pick(o.cands,ne).sort((a,b)=>a.at-b.at);let sh=o.s;
     errs.forEach(e=>{const i=e.at+e.k;sh=sh.slice(0,i)+(SW[sh[i]]||sh[i])+sh.slice(i+1)});
-    errs.forEach(e=>{e.fq=e.q||gapQ({word:e.word,k:e.k,base:e.base,L:e.L})});return{orig:o.s,shown:sh,errs,zh:o.zh}})}
+    errs.forEach(e=>{e.fq=e.q||gapQ({word:e.word,k:e.k,base:e.base,L:e.L})});return{orig:o.s,shown:sh,errs,zh:o.zh,clk:o.clk}})}
 function viewHC(){
   $('#app').innerHTML=`<div class="stack"><h2>Hledání chyb <span class="zh">找错</span></h2><div class="sheet setup">${pickerHTML()}
     <div class="lbl">Počet vět · 句数</div><div class="ltabs" id="fn">${[5,10,15].map(n=>`<button class="ltab all${n===hcN?' on':''}" data-n="${n}">${n}</button>`).join('')}</div>
@@ -910,7 +944,7 @@ function viewHC(){
     $('#quit').onclick=hcFinish;hcDraw()}}
 function hcDraw(){const q=hc.qs[hc.i];hc.picked=new Set();hc.checked=false;
   $('#pg').style.width=(hc.i/hc.qs.length*100)+'%';$('#sc').textContent=`${hc.ok} / ${hc.i}`;
-  const parts=q.shown.split(/(\p{L}+)/u);let pos=0;const html=parts.map(t=>{const at=pos;pos+=t.length;return/\p{L}/u.test(t)&&isJudge(t)?`<button class="hw" data-at="${at}">${esc(t)}</button>`:esc(t)}).join('');
+  const parts=q.shown.split(/(\p{L}+)/u);let pos=0;const html=parts.map(t=>{const at=pos;pos+=t.length;return/\p{L}/u.test(t)&&(q.clk?q.clk.has(at):isJudge(t))?`<button class="hw" data-at="${at}">${esc(t)}</button>`:esc(t)}).join('');
   const n=q.errs.length;
   $('#qb').innerHTML=`<div class="qprompt">${n===1?'Ve větě je 1 chyba · 有 1 处错误':'Ve větě jsou 2 chyby · 有 2 处错误'}<br><span class="note">Rozhoduj jen mezi podtrženými slovy. 只需判断带下划线的词。</span></div><div class="hsent" id="hs">${html}</div>
     <div class="row" style="justify-content:center"><button class="btn" id="hck" disabled>Zkontrolovat · 检查</button></div><div class="fb" id="fb"></div><button class="btn" id="nx" hidden>Další · 下一题 →</button>`;
@@ -924,7 +958,7 @@ function hcCheck(){const q=hc.qs[hc.i];hc.checked=true;const errAt=new Set(q.err
   if(good)hc.ok++;
   const mean=q.errs.map(e=>e.fq&&e.fq.zh?`${q.orig.substr(e.at,e.word.length)} = ${e.fq.zh}`:'').filter(Boolean);
   $('#fb').innerHTML=(good?'<span class="y">Správně! 全部找对 ✓</span>':`<span class="n">Ne úplně · 没全对</span><span class="why">Zeleně = našel jsi, oranžově = přehlédl jsi, červeně = to slovo bylo dobře. 绿=找对，橙=漏掉，红=原本没错。</span>`)
-    +(q.zh||mean.length?`<div class="zhbox">${q.zh?`<div>🀄 ${esc(q.zh)}</div>`:''}${mean.length?`<div class="zhw">${mean.map(esc).join(' · ')}</div>`:''}</div>`:'');
+    +(q.zh||mean.length?`<div class="zhbox cn">${q.zh?`<div>🀄 ${esc(q.zh)}</div>`:''}${mean.length?`<div class="zhw">${mean.map(esc).join(' · ')}</div>`:''}</div>`:'');
   $('#sc').textContent=`${hc.ok} / ${hc.i+1}`;$('#hck').hidden=true;const nx=$('#nx');nx.hidden=false;nx.focus()}
 function hcNext(){hc.i++;hc.i>=hc.qs.length?hcFinish():hcDraw()}
 function hcFinish(){if(!hc||hc.done)return;hc.done=true;const n=Math.min(hc.qs.length,hc.i+(hc.checked?1:0));if(!n){go('cviceni');return}
@@ -994,5 +1028,15 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
   }else if(flash){if(k===' '){flash.flip=!flash.flip;drawCard();e.preventDefault()}else if(k==='arrowright')moveCard(1);else if(k==='arrowleft')moveCard(-1)}
 });
 
+/* čínský překlad on/off */
+function applyZh(){const on=S.zh!==false;document.body.classList.toggle('nozh',!on);const b=$('#zht');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on);$('#zhs').textContent=on?'ON':'OFF'}
+$('#zht').onclick=()=>{S.zh=S.zh===false;save();applyZh()};
+applyZh();
+/* wrap every Chinese run inside #app into .cn so the switch can hide it */
+const CJKT=/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/;
+function cnNodes(root){if(!root||root.nodeType!==1)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>CJKT.test(n.nodeValue)&&n.parentElement&&!n.parentElement.closest('.cn,.zh,textarea,script,style')?1:3}),list=[];
+  while(w.nextNode())list.push(w.currentNode);
+  list.forEach(n=>{const e=esc(n.nodeValue),h=zhWrap(e);if(h===e)return;const t=document.createElement('template');t.innerHTML=h;n.replaceWith(t.content)})}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>cnNodes(n.nodeType===1?n:n.parentElement)))).observe($('#app'),{childList:true,subtree:true});
 updBadge();route();
 </script>
