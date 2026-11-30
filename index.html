@@ -75,7 +75,10 @@ nav a.mob{display:none}
 .zht b{background:var(--ok);color:#fff;border-radius:999px;padding:0 7px;font-size:.72rem}
 .zht.off b{background:var(--muted)}
 body.nozh.prac #app .cn,body.nozh.prac #app .zh{display:none!important}
-@media (max-width:680px){.zht{margin-left:auto}}
+@media (max-width:680px){.tools{margin-left:auto;gap:6px}.brand small{display:none}.brand{font-size:1.05rem;white-space:nowrap;display:block;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.tools{flex:none}.bar{flex-wrap:nowrap;gap:8px}.zht{white-space:nowrap;padding:4px 9px;font-size:.8rem}.sndt{width:34px;height:32px}}
+.tools{display:flex;gap:8px;align-items:center}
+.sndt{border:2px solid var(--primary-t);background:var(--sheet);border-radius:999px;width:38px;height:34px;font-size:1.05rem;cursor:pointer;line-height:1;padding:0}
+.sndt.off{opacity:.6}
 .iy.four{gap:10px}
 .iy.four button{width:76px;height:86px}
 .iy.four button[data-a="í"]{background:#E3F2FF;color:#1C5FA8;box-shadow:0 5px 0 #A9D2F7}
@@ -313,7 +316,7 @@ img.pic{display:block;object-fit:cover;max-width:100%;background:#fff}
   <div class="rainbow"><i class="L-B"></i><i class="L-L"></i><i class="L-M"></i><i class="L-P"></i><i class="L-S"></i><i class="L-V"></i><i class="L-Z"></i></div>
   <div class="wrap bar">
   <a class="brand" href="#">Vyjmenovaná slova <small>指定词</small></a>
-  <button class="zht" id="zht" type="button" hidden aria-pressed="true" title="Zobrazit / skrýt čínský překlad">中文 <b id="zhs">ON</b></button>
+  <div class="tools"><button class="zht" id="zht" type="button" hidden aria-pressed="true" title="Zobrazit / skrýt čínský překlad">中文 <b id="zhs">ON</b></button><button class="sndt" id="sndt" type="button" aria-pressed="true">🔊</button></div>
   <nav id="nav">
     <a href="#" data-v="home" class="mob"><i>🏠</i>Domů</a>
     <a href="#vyklad" data-v="vyklad"><i>📖</i>Výklad <span class="zh">讲解</span></a>
@@ -697,6 +700,7 @@ function answer(v){const r=runner;if(!r||r.answered)return;r.answered=true;const
     why=whyFill(q);
   }else{ok=v===q.a;$$('#qb [data-o]').forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===q.a)b.classList.add('ok');else if(o===v)b.classList.add('bad')});
     why=q.why;const bl=$('#bl');if(bl)bl.outerHTML=`<b style="color:var(--ok)">${hlAny(q.opts[q.a])}</b>`}
+  sfx(ok?'ok':'bad');
   $('#fb').innerHTML=`${ok?'<span class="y">Správně! 正确 ✓</span>':'<span class="n">Chyba · 错了 ✗</span>'}<span class="why">${zhWrap(esc(why))}</span>`;
   if(ok)r.ok++;else r.wrong.push(q);
   recordQ(q,ok);
@@ -707,7 +711,7 @@ function next(){const r=runner;if(!r||!r.answered)return;r.i++;r.i>=r.qs.length?
 function grade(p){return p>=.9?[1,'výborně','优秀']:p>=.75?[2,'chvalitebně','良好']:p>=.5?[3,'dobře','中等']:p>=.3?[4,'dostatečně','及格']:[5,'nedostatečně','不及格']}
 function finish(){const r=runner;if(!r||r.done)return;r.done=true;const n=Math.min(r.qs.length,r.i+(r.answered?1:0));
   if(!n){runner=null;go('home');return}
-  const p=r.ok/n,[g,cz,zh]=grade(p);
+  const p=r.ok/n,[g,cz,zh]=grade(p);sfx(g<=2?'win':'end');
   S.hist.push({d:new Date().toLocaleDateString('cs-CZ'),m:r.name,s:r.ok,n,g});S.hist=S.hist.slice(-30);save();
   const label=q=>q.kind==='fill'?q.t:q.opts[q.a];
   const qb=$('#qb');qb.className='sheet qbox';
@@ -789,7 +793,7 @@ function checkText(){const left=tx.gaps.filter((g,j)=>!tx.vals[j]).length;if(lef
   tx.checked=true;tx.close&&tx.close();let ok=0;const wrong=[];const hard=tx.lvl==='hard';
   $$('#tt .gp').forEach(b=>{const j=+b.dataset.g,g=tx.gaps[j],good=hard?tx.vals[j]===g.ans:tx.vals[j]===g.base;b.disabled=true;b.classList.add(good?'ok':'bad');
     if(good)ok++;else{b.textContent=g.ans;wrong.push(g.word)}recordQ(gapQ(g),good)});
-  const n=tx.gaps.length,p=ok/n,[gr,cz,zh]=grade(p),T=tx.T;
+  const n=tx.gaps.length,p=ok/n,[gr,cz,zh]=grade(p),T=tx.T;sfx(gr<=2?'win':'end');
   S.tbest=S.tbest||{};S.tbest[T.id]=Math.max(S.tbest[T.id]||0,ok);
   S.hist.push({d:new Date().toLocaleDateString('cs-CZ'),m:'Doplňovačka: '+T.title+(hard?' (těžká)':''),s:ok,n,g:gr});S.hist=S.hist.slice(-30);save();
   $('#chk').hidden=true;$('#tt').classList.add('showzh');
@@ -819,7 +823,7 @@ function startTimed(){stopTimed();
   ch={pool:mixPool(),i:0,ok:0,bad:0,pts:0,streak:0,wrong:[],dur:chDur,end:Date.now()+chDur*1000,lock:false,done:false};
   $('#app').innerHTML=`<div class="stack"><div class="qhead"><h2>Na čas ⏱</h2><span class="timer" id="tm">${chDur}</span><span class="score" id="pts">0 bodů</span><span class="streak" id="stk"></span><button class="btn ghost sm" id="quit">Ukončit</button></div><div class="sheet qbox" id="qb"></div></div>`;
   $('#quit').onclick=endTimed;ch.tm=setInterval(tick,200);drawTimed()}
-function tick(){if(!ch||ch.done)return;const s=Math.max(0,Math.ceil((ch.end-Date.now())/1000)),t=$('#tm');if(t){t.textContent=s;t.classList.toggle('low',s<=10)}if(s<=0)endTimed()}
+function tick(){if(!ch||ch.done)return;const s=Math.max(0,Math.ceil((ch.end-Date.now())/1000)),t=$('#tm');if(t){t.textContent=s;t.classList.toggle('low',s<=10)}if(s>0&&s<=5&&ch.lt!==s){ch.lt=s;sfx('tick')}if(s<=0)endTimed()}
 function drawTimed(){if(ch.i>=ch.pool.length)ch.pool=ch.pool.concat(mixPool());const q=ch.pool[ch.i];ch.lock=false;
   const qb=$('#qb');qb.className='sheet qbox '+cls(q.L);
   qb.innerHTML=`<span class="qtag">${q.L}</span><div class="qword">${esc(q.t.slice(0,q.k))}<span class="gap" id="gp">${esc(q.t[q.k])}</span>${esc(q.t.slice(q.k+1))}</div><div class="iy"><button data-a="i">i<small>I</small></button><button data-a="y">y<small>Y</small></button></div>`;
@@ -827,10 +831,10 @@ function drawTimed(){if(ch.i>=ch.pool.length)ch.pool=ch.pool.concat(mixPool());c
 function chAnswer(v){if(!ch||ch.lock||ch.done)return;ch.lock=true;const q=ch.pool[ch.i],ok=v===q.ans;
   $('#gp').classList.add(ok?'ok':'bad');$$('#qb [data-a]').forEach(b=>{if(b.dataset.a===q.ans)b.classList.add('ok');else if(b.dataset.a===v)b.classList.add('bad')});
   if(ok){ch.ok++;ch.streak++;ch.pts++;if(ch.streak%5===0)ch.pts++}else{ch.bad++;ch.streak=0;ch.wrong.push(q)}
-  recordQ(q,ok);$('#pts').textContent=ch.pts+' bodů';$('#stk').textContent=ch.streak>=2?'🔥 '+ch.streak:'';
+  sfx(ok?'ok':'bad');recordQ(q,ok);$('#pts').textContent=ch.pts+' bodů';$('#stk').textContent=ch.streak>=2?'🔥 '+ch.streak:'';
   const c=ch;setTimeout(()=>{if(ch!==c||c.done)return;c.i++;drawTimed()},ok?250:900)}
 function endTimed(){if(!ch||ch.done)return;const c=ch;c.done=true;clearInterval(c.tm);
-  S.best=S.best||{};const rec=c.pts>0&&c.pts>(S.best[c.dur]||0);if(rec)S.best[c.dur]=c.pts;
+  S.best=S.best||{};const rec=c.pts>0&&c.pts>(S.best[c.dur]||0);if(rec)S.best[c.dur]=c.pts;sfx(rec?'win':'end');
   const n=c.ok+c.bad;if(n){S.hist.push({d:new Date().toLocaleDateString('cs-CZ'),m:'Na čas '+c.dur+' s',s:c.pts,n:0,g:''});S.hist=S.hist.slice(-30)}save();
   const qb=$('#qb');qb.className='sheet qbox';const t=$('#tm');if(t)t.textContent='0';
   const wl=c.wrong.map(q=>q.t);
@@ -890,6 +894,21 @@ const PRACTICE=['cviceni','doplnovani','vyber','hledani','doplnovacka','nacas','
 function modesHTML(only){return MODES.filter(m=>!only||m[6]).map(([v,c,ico,t,zh,d])=>`<a class="sheet mode ${c}" href="#${v}"><span class="ico">${ico}</span><h3>${t} <span class="zh">${zh}</span></h3><p>${typeof d==='function'?d():d}</p></a>`).join('')}
 function viewHub(){$('#app').innerHTML=`<div class="stack"><h2>Cvičení <span class="zh">练习</span></h2><section class="modes">${modesHTML(true)}</section></div>`}
 
+/* ================= zvuky (Web Audio, bez souborů) ================= */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,d,type,g,f2){const a=ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(g||.15,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+d+.03)}
+const SFX={ok:()=>{tone(784,0,.12,'sine',.16);tone(1175,.08,.2,'sine',.13)},
+  bad:()=>{tone(233,0,.25,'triangle',.2,175)},
+  flip:()=>tone(520,0,.07,'triangle',.09,820),
+  match:()=>{tone(660,0,.1,'sine',.14);tone(880,.07,.1,'sine',.13);tone(1320,.14,.18,'sine',.11)},
+  miss:()=>tone(330,0,.16,'triangle',.09,250),
+  tick:()=>tone(1050,0,.05,'square',.04),
+  end:()=>{tone(659,0,.14,'sine',.14);tone(523,.13,.26,'sine',.13)},
+  win:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.1,i===3?.4:.18,'triangle',.15))}};
+function sfx(n){if(S.snd===false)return;try{SFX[n]&&SFX[n]()}catch(e){}}
+function applySnd(){const on=S.snd!==false,b=$('#sndt');b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',on);b.title=on?'Vypnout zvuk · 关闭音效':'Zapnout zvuk · 打开音效';b.classList.toggle('off',!on)}
 /* ================= nápověda ================= */
 const CJK='[\\u3000-\\u303f\\u4e00-\\u9fff\\uff00-\\uffef]';
 function zhWrap(h){return h
@@ -956,14 +975,14 @@ function hcCheck(){const q=hc.qs[hc.i];hc.checked=true;const errAt=new Set(q.err
     if(isE){const e=q.errs.find(x=>x.at===at);b.innerHTML=`<s>${esc(b.textContent)}</s> ${esc(q.orig.substr(at,b.textContent.length))}`;b.classList.add(pk?'ok':'miss');if(!pk)good=false}
     else if(pk){b.classList.add('bad');good=false}});
   q.errs.forEach(e=>{const found=hc.picked.has(e.at);recordQ(e.fq,found);if(!found)hc.wrong.push(q.orig.substr(e.at,e.word.length))});
-  if(good)hc.ok++;
+  if(good)hc.ok++;sfx(good?'ok':'bad');
   const mean=q.errs.map(e=>e.fq&&e.fq.zh?`${q.orig.substr(e.at,e.word.length)} = ${e.fq.zh}`:'').filter(Boolean);
   $('#fb').innerHTML=(good?'<span class="y">Správně! 全部找对 ✓</span>':`<span class="n">Ne úplně · 没全对</span><span class="why">Zeleně = našel jsi, oranžově = přehlédl jsi, červeně = to slovo bylo dobře. 绿=找对，橙=漏掉，红=原本没错。</span>`)
     +(q.zh||mean.length?`<div class="zhbox cn">${q.zh?`<div>🀄 ${esc(q.zh)}</div>`:''}${mean.length?`<div class="zhw">${mean.map(esc).join(' · ')}</div>`:''}</div>`:'');
   $('#sc').textContent=`${hc.ok} / ${hc.i+1}`;$('#hck').hidden=true;const nx=$('#nx');nx.hidden=false;nx.focus()}
 function hcNext(){hc.i++;hc.i>=hc.qs.length?hcFinish():hcDraw()}
 function hcFinish(){if(!hc||hc.done)return;hc.done=true;const n=Math.min(hc.qs.length,hc.i+(hc.checked?1:0));if(!n){go('cviceni');return}
-  const p=hc.ok/n,[g,cz,zh]=grade(p),groups=groupsOf(hc.qs.flatMap(q=>q.errs));
+  const p=hc.ok/n,[g,cz,zh]=grade(p);sfx(g<=2?'win':'end');const groups=groupsOf(hc.qs.flatMap(q=>q.errs));
   S.hist.push({d:new Date().toLocaleDateString('cs-CZ'),m:'Hledání chyb',s:hc.ok,n,g});S.hist=S.hist.slice(-30);save();
   const qb=$('#qb');qb.className='sheet qbox';$('#pg').style.width='100%';const wl=[...new Set(hc.wrong)];
   qb.innerHTML=`<div class="result"><div class="grade g${g}">${g}</div><h2>${cz} <span class="zh">${zh}</span></h2>
@@ -990,12 +1009,12 @@ function startPexeso(){const pool=WORDS.filter(w=>sel.has(w.L)&&IMG[keyOf(w.w)])
     <div id="pres"></div></div>`;
   $('#quit').onclick=()=>go('cviceni');
   $$('#pg .pc').forEach(b=>b.onclick=()=>pxFlip(+b.dataset.i,b))}
-function pxFlip(i,b){if(!px||px.lock||px.done||px.open.includes(i)||px.got.has(i))return;b.classList.add('up');px.open.push(i);
+function pxFlip(i,b){if(!px||px.lock||px.done||px.open.includes(i)||px.got.has(i))return;b.classList.add('up');px.open.push(i);sfx('flip');
   if(px.open.length<2)return;px.moves++;$('#pm').textContent=px.moves+' tahů';const[a,c]=px.open,A=px.cards[a],C=px.cards[c];
-  if(A.w.id===C.w.id){px.got.add(a);px.got.add(c);px.open=[];[a,c].forEach(j=>$(`#pg .pc[data-i="${j}"]`).classList.add('got'));speak(A.w.w.replace(/ \(.*\)/,''));
+  if(A.w.id===C.w.id){px.got.add(a);px.got.add(c);sfx('match');px.open=[];[a,c].forEach(j=>$(`#pg .pc[data-i="${j}"]`).classList.add('got'));speak(A.w.w.replace(/ \(.*\)/,''));
     $('#pp').textContent=px.got.size/2+' / '+px.n;if(px.got.size===px.cards.length)pxDone()}
-  else{px.lock=true;setTimeout(()=>{[a,c].forEach(j=>$(`#pg .pc[data-i="${j}"]`)?.classList.remove('up'));px.open=[];px.lock=false},1000)}}
-function pxDone(){px.done=true;const sec=Math.round((Date.now()-px.t0)/1000),n=px.n,m=px.moves,stars=m<=n+2?3:m<=Math.round(n*1.7)?2:1;
+  else{px.lock=true;setTimeout(()=>sfx('miss'),250);setTimeout(()=>{[a,c].forEach(j=>$(`#pg .pc[data-i="${j}"]`)?.classList.remove('up'));px.open=[];px.lock=false},1000)}}
+function pxDone(){px.done=true;setTimeout(()=>sfx('win'),350);const sec=Math.round((Date.now()-px.t0)/1000),n=px.n,m=px.moves,stars=m<=n+2?3:m<=Math.round(n*1.7)?2:1;
   S.pxbest=S.pxbest||{};const rec=!S.pxbest[n]||m<S.pxbest[n];if(rec)S.pxbest[n]=m;
   S.hist.push({d:new Date().toLocaleDateString('cs-CZ'),m:`Pexeso (${n} dvojic)`,s:m,n:0,g:'',u:'tahů'});S.hist=S.hist.slice(-30);save();
   const words=px.cards.filter(c=>c.t==='w').map(c=>c.w.w);
@@ -1033,6 +1052,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
 function applyZh(){const on=S.zh!==false;document.body.classList.toggle('nozh',!on);const b=$('#zht');b.setAttribute('aria-pressed',on);b.classList.toggle('off',!on);$('#zhs').textContent=on?'ON':'OFF'}
 $('#zht').onclick=()=>{S.zh=S.zh===false;save();applyZh()};
 applyZh();
+$('#sndt').onclick=()=>{S.snd=S.snd===false;save();applySnd();sfx('ok')};applySnd();
 /* wrap every Chinese run inside #app into .cn so the switch can hide it */
 const CJKT=/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/;
 function cnNodes(root){if(!root||root.nodeType!==1)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>CJKT.test(n.nodeValue)&&n.parentElement&&!n.parentElement.closest('.cn,.zh,textarea,script,style')?1:3}),list=[];
