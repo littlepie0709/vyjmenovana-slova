@@ -844,6 +844,7 @@ function endTimed(){if(!ch||ch.done)return;const c=ch;c.done=true;clearInterval(
 
 /* ================= diktát (pro učitele) ================= */
 let dkType='v',dkN=10,dk=[],dkShow=false;
+const isShort=t=>{const n=(t.match(/\p{L}+/gu)||[]).length;return n<=2||(n<=5&&!/[.!?]\s*$/.test(t))};
 function sentPool(){const u=new Map();WORDS.forEach(w=>{if(sel.has(w.L))u.set(w.ex,{L:w.L,s:w.ex,zh:w.exzh})});
   LETTERS.forEach(L=>{if(sel.has(L))G[L].traps.forEach(p=>p.forEach(x=>u.set(x[2],{L,s:x[2],zh:x[3]})))});
   VP.forEach(vp=>{const b=vp.br.find(b=>sel.has(b.L));if(b)u.set(vp.plain,{L:b.L,s:vp.plain,zh:vp.zh})});return[...u.values()]}
@@ -852,24 +853,24 @@ const plainT=T=>T.t.replace(/\{([iíyý])\}/g,'$1');
 function viewDictation(){
   $('#app').innerHTML=`<div class="stack"><h2>Diktát <span class="zh">听写 · 老师用</span></h2>
     <div class="sheet setup">${pickerHTML()}
-    <div class="lbl">Typ · 类型</div><div class="row"><div class="seg" id="dt"><button data-t="v">Věty · 句子</button><button data-t="t">Texty · 短文</button></div></div>
-    <div id="dnw"><div class="lbl">Počet vět · 句数</div><div class="ltabs" id="dn">${[5,10,15,20].map(n=>`<button class="ltab all" data-n="${n}">${n}</button>`).join('')}</div></div>
+    <div class="lbl">Typ · 类型</div><div class="row"><div class="seg" id="dt"><button data-t="s">Slovní spojení · 短语</button><button data-t="v">Věty · 句子</button><button data-t="t">Texty · 短文</button></div></div>
+    <div id="dnw"><div class="lbl">Počet · 数量</div><div class="ltabs" id="dn">${[5,10,15,20].map(n=>`<button class="ltab all" data-n="${n}">${n}</button>`).join('')}</div></div>
     <p class="note" style="margin:0">Učitel čte nahlas, žáci píšou. Řešení zvýrazní všechna i/y po obojetných souhláskách. 老师朗读，学生书写；「显示答案」会标出所有 B L M P S V Z 后的 i / y。</p>
     <div class="row"><button class="btn" id="gen">🎲 Nový diktát · 重新生成</button><button class="btn ghost" id="sol"></button><button class="btn ghost" id="dcp">📋 Kopírovat text</button><span class="note" id="dmsg"></span></div>
     <textarea id="dta" readonly hidden aria-label="Text diktátu"></textarea></div>
     <div id="dout"></div></div>`;
-  const paint=()=>{$$('#dt button').forEach(b=>b.classList.toggle('on',b.dataset.t===dkType));$$('#dn .ltab').forEach(b=>b.classList.toggle('on',+b.dataset.n===dkN));$('#dnw').hidden=dkType!=='v';$('#sol').textContent=dkShow?'🙈 Skrýt řešení':'👁 Ukázat řešení · 显示答案'};
-  const gen=()=>{if(dkType==='v')dk=pick(sentPool(),dkN);else dk=TEXTS.filter(T=>T.L==='X'||sel.has(T.L));drawDk()};
+  const paint=()=>{$$('#dt button').forEach(b=>b.classList.toggle('on',b.dataset.t===dkType));$$('#dn .ltab').forEach(b=>b.classList.toggle('on',+b.dataset.n===dkN));$('#dnw').hidden=dkType==='t';$('#sol').textContent=dkShow?'🙈 Skrýt řešení':'👁 Ukázat řešení · 显示答案'};
+  const gen=()=>{if(dkType!=='t')dk=pick(sentPool().filter(o=>isShort(o.s)===(dkType==='s')),dkN);else dk=TEXTS.filter(T=>T.L==='X'||sel.has(T.L));drawDk()};
   bindPicker(gen);
   $$('#dt button').forEach(b=>b.onclick=()=>{dkType=b.dataset.t;paint();gen()});
   $$('#dn .ltab').forEach(b=>b.onclick=()=>{dkN=+b.dataset.n;paint();gen()});
   $('#gen').onclick=gen;$('#sol').onclick=()=>{dkShow=!dkShow;paint();drawDk()};
-  $('#dcp').onclick=()=>{const t=dkType==='v'?dk.map((o,i)=>`${i+1}. ${o.s}`).join('\n'):dk.map(T=>T.title+'\n'+plainT(T)).join('\n\n'),ta=$('#dta');ta.value=t;
+  $('#dcp').onclick=()=>{const t=dkType!=='t'?dk.map((o,i)=>`${i+1}. ${o.s}`).join('\n'):dk.map(T=>T.title+'\n'+plainT(T)).join('\n\n'),ta=$('#dta');ta.value=t;
     const ok=()=>{ta.hidden=true;$('#dmsg').textContent='✓ Zkopírováno'},manual=()=>{ta.hidden=false;ta.focus();ta.select();$('#dmsg').textContent='Zkopíruj Ctrl+C'};
     try{navigator.clipboard.writeText(t).then(ok,manual)}catch(e){manual()}};
   paint();gen()}
 function drawDk(){const o=$('#dout');if(!o)return;const f=t=>dkShow?hlAll(t):esc(t);
-  o.innerHTML=dkType==='v'?`<div class="sheet dsheet"><ol class="dlist">${dk.map(x=>`<li><span class="dl ${cls(x.L)}">${x.L}</span><div>${f(x.s)}<small class="cn">${esc(x.zh)}</small></div></li>`).join('')}</ol></div>`
+  o.innerHTML=!dk.length?`<div class="sheet dsheet note">V těchto řadách zatím nic není. 这些字母组暂时没有内容。</div>`:dkType!=='t'?`<div class="sheet dsheet"><ol class="dlist">${dk.map(x=>`<li><span class="dl ${cls(x.L)}">${x.L}</span><div>${f(x.s)}<small class="cn">${esc(x.zh)}</small></div></li>`).join('')}</ol></div>`
     :dk.map(T=>`<div class="sheet dsheet ${cls(T.L)}"><h3><span class="qtag">${tagOf(T.L)}</span> ${esc(T.title)}</h3><p class="dtext">${f(plainT(T))}</p></div>`).join('')}
 
 
